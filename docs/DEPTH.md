@@ -14,6 +14,7 @@
 | M6 | refire_budget | 业务锁与资源分派 | `src/kilngrader/refire_budget/service.py` | `tests/test_refire_budget.py` |
 | M7 | shade_disposition | 逐单证据与资源守恒 | `src/kilngrader/shade_disposition/service.py` | `tests/test_shade_disposition.py` |
 | M8 | kiln_dispatch | 版本登记与追溯 | `src/kilngrader/kiln_dispatch/service.py` | `tests/test_kiln_dispatch.py` |
+| M9 | training_ledger | 复检回执版次配对与入训冻结 | `src/kilngrader/training_ledger/service.py` | `tests/test_training_ledger.py` |
 
 ## 易错边界
 
@@ -28,3 +29,6 @@
 | TRAP-44 | 稀疏或常量参考出现越界值时拦住自动分派 | `src/kilngrader/recipe_drift/service.py` | `tests/test_recipe_drift.py::test_constant_distribution_detects_outside` |
 | TRAP-53 | 同批重排仍得到相同证据和决策 | `src/kilngrader/shade_disposition/service.py` | `tests/test_shade_disposition.py::test_report_is_permutation_invariant` |
 | TRAP-54 | 单笔推理与合并调用的结果一致 | `src/kilngrader/shade_tree/service.py` | `tests/test_shade_tree.py::test_score_is_batch_invariant` |
+| TRAP-61 | 改炉温多版试片的无版次回执不得默认挂最新版 | `src/kilngrader/training_ledger/domain.py` | `tests/test_training_ledger.py::test_unversioned_receipt_ambiguous_after_kiln_temp_change_is_held_out` |
+| TRAP-62 | 有版次回执只与对应测量配对，迟到冻结不回填 | `src/kilngrader/training_ledger/domain.py` | `tests/test_training_ledger.py::test_late_receipt_after_freeze_never_backfills` |
+| TRAP-63 | 同版同日色差矛盾整窗隔离，同批重跑只计一笔 | `src/kilngrader/training_ledger/domain.py` | `tests/test_training_ledger.py::test_full_packet_applies_all_five_rules_together` |

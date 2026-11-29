@@ -1,6 +1,8 @@
 from pathlib import Path
 
 from .kiln_lots.service import known_labels, sample, stage
+from .training_ledger.service import build as build_ledger
+from .training_ledger.service import labels_for_fit, ledger_card
 from .glaze_factors.service import (
     encode,
     fit_audit,
@@ -36,10 +38,17 @@ def plan(packet=None, *, as_of=DEFAULT_DAY, capacity=DEFAULT_BUDGET):
     intake = stage(packet, as_of)
     bounds = split(as_of)
     training_snapshot = stage(packet, bounds.train_before - 1)
+    # 入训台账在训练冻结时刻一次性裁决：从原始流重建各测量版次（含改炉温重测），
+    # 回执按版次配对，迟到/矛盾/无版可挂者不入训，结果可逐条回查实际入训版次。
+    training_ledger = build_ledger(packet, freeze_day=bounds.train_before - 1)
     bank = learn_bank(training_snapshot.observations, bounds.train_before)
     signals = [encode(row, bank) for row in intake.observations]
     history = [encode(row, bank) for row in training_snapshot.observations]
-    model = fit(history, known_labels(training_snapshot, bounds.train_before - 1))
+    frozen_labels = labels_for_fit(training_ledger, training_snapshot.observations)
+    if not training_ledger.entries:
+        # 旧档案没有版次信息时保持既有训练口径，避免改变回放基线。
+        frozen_labels = known_labels(training_snapshot, bounds.train_before - 1)
+    model = fit(history, frozen_labels)
     assessment = backcheck(signals, intake, bounds, model)
     # 候选只用在快照日已入账的单据，候选结果标签不参与得分。
     ready = [
@@ -100,6 +109,7 @@ def plan(packet=None, *, as_of=DEFAULT_DAY, capacity=DEFAULT_BUDGET):
             "ranges": ranges(ready),
             "reference_coverage": fit_audit(ready, bank),
             "reference_scale": reference_summary(bank),
+            "training_ledger": ledger_card(training_ledger),
             "shift_alerts": shift_alerts(shifts),
             "shift_coverage": readiness(shifts),
             "workload_review": summarize_workload(result.decisions, details),
